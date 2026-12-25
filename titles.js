@@ -4,20 +4,20 @@
    m     minutes: the whole film, or roughly one episode   by who made it
    g     genres         v  vibes (see VIBES)               slow  true for a slow burner
    line  the pitch
-   A new title also needs a poster in posters.js; without one it gets a plain striped poster. */
+   A new title also needs a poster in posters.js; without one it gets a plain lettered one. */
 
 const VIBES = {
   feel: 'Feel-good',
   think: 'Thought-provoking',
   dark: 'Dark & twisty',
-  funny: 'Properly funny',
+  funny: 'Seriously funny',
   tense: 'Edge of your seat',
-  cry: 'Have a good cry',
-  weird: 'Gloriously weird',
+  cry: 'A good cry',
+  weird: 'Strange & wonderful',
 };
 
 const TITLES = [
-  { id: 'paddington-2', t: 'Paddington 2', y: '2017', k: 'film', m: 103, by: 'Paul King', g: ['comedy', 'family'], v: ['feel', 'funny', 'cry'], line: 'A small bear goes to prison and improves it. As close to a perfect film as marmalade allows.' },
+  { id: 'paddington-2', t: 'Paddington 2', y: '2017', k: 'film', m: 103, by: 'Paul King', g: ['comedy', 'family'], v: ['feel', 'funny', 'cry'], line: 'A small bear goes to prison and improves it. As close to a perfect film as anyone has come.' },
   { id: 'eeaao', t: 'Everything Everywhere All at Once', y: '2022', k: 'film', m: 139, by: 'Daniel Kwan & Daniel Scheinert', g: ['sci-fi', 'action', 'comedy'], v: ['weird', 'cry', 'funny'], line: 'A tax audit becomes a fight across every universe, and then a film about your mum.' },
   { id: 'the-bear', t: 'The Bear', y: '2022–2026', k: 'tv', m: 32, by: 'Christopher Storer', g: ['drama', 'comedy'], v: ['tense', 'cry'], line: 'A fine-dining chef inherits his brother’s sandwich shop, and everybody shouts “corner!”' },
   { id: 'succession', t: 'Succession', y: '2018–2023', k: 'tv', m: 60, by: 'Jesse Armstrong', g: ['drama', 'comedy'], v: ['dark', 'funny', 'tense'], line: 'Four terrible siblings want one terrible job. Nobody has ever been insulted this well.' },

@@ -8,55 +8,58 @@
   <!-- Friends' links are untrusted, so nothing but our own scripts may run. TVmaze is the only outside service. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://static.tvmaze.com; connect-src https://api.tvmaze.com; manifest-src 'self'; base-uri 'none'; form-action 'none'" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <meta name="theme-color" content="#ffd84d" media="(prefers-color-scheme: light)" />
-  <meta name="theme-color" content="#2b0a10" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#100f11" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="WhatFlix: what are we watching?" />
   <meta property="og:description" content="Watch smarter. Share better. Decide faster." />
   <meta property="og:url" content="https://whatflix.github.io/WhatFlix/" />
-  <meta property="og:image" content="https://whatflix.github.io/WhatFlix/share.png" />
+  <meta property="og:image" content="https://whatflix.github.io/WhatFlix/share.png?v=2" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="icon-180.png" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="preload" href="fonts/shrikhand-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="fonts/bodoni-moda-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <!-- Light and shade shared by every poster in posters.js -->
+  <svg class="defs" width="0" height="0" aria-hidden="true"><defs>
+    <linearGradient id="dk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-opacity="0"/><stop offset="1" stop-opacity=".6"/></linearGradient>
+    <linearGradient id="up" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-opacity=".6"/><stop offset="1" stop-opacity="0"/></linearGradient>
+    <linearGradient id="rt" x1="0" y1="0" x2="1" y2=".25"><stop offset=".25" stop-opacity="0"/><stop offset="1" stop-opacity=".5"/></linearGradient>
+    <linearGradient id="lt" x1="0" y1="0" x2="1" y2=".2"><stop offset="0" stop-color="#fff" stop-opacity=".26"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <radialGradient id="gl"><stop offset="0" stop-color="#fff2d6"/><stop offset="1" stop-color="#fff2d6" stop-opacity="0"/></radialGradient>
+    <radialGradient id="sd"><stop offset="0" stop-opacity=".55"/><stop offset=".6" stop-opacity=".3"/><stop offset="1" stop-opacity="0"/></radialGradient>
+    <radialGradient id="rd"><stop offset="0" stop-color="#f0643c" stop-opacity=".85"/><stop offset=".4" stop-color="#c23a2c" stop-opacity=".4"/><stop offset="1" stop-color="#c23a2c" stop-opacity="0"/></radialGradient>
+    <radialGradient id="gn"><stop offset="0" stop-color="#cdf06a" stop-opacity=".8"/><stop offset=".45" stop-color="#7fae3a" stop-opacity=".32"/><stop offset="1" stop-color="#7fae3a" stop-opacity="0"/></radialGradient>
+  </defs></svg>
   <a class="skip" href="#swipe">Skip to the swiping</a>
 
   <header class="bar">
     <a class="logo" href="#swipe">WhatFlix</a>
     <nav aria-label="Sections">
-      <a href="#feed"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.2L12 17l-5.6 3.1 1.2-6.2L3 9.6l6.3-.8z"/></svg>Feed</a>
-      <a href="#browse"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Browse</a>
-      <a href="#watchlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>Watchlist<b id="nav-count" hidden></b></a>
-      <a href="#friends"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM1 20c0-5 3-7 7-7s7 2 7 7zM16.5 11a3.3 3.3 0 1 0-1-6.4 6 6 0 0 1-.7 6c.5.3 1.1.4 1.7.4zM17 20h6c0-4.5-2.5-6.5-6.5-6.5q-.8 0-1.5.15C16.6 15.2 17 17.5 17 20z"/></svg>Friends</a>
-      <a href="#profile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM3 22c0-6 4-8 9-8s9 2 9 8z"/></svg>Profile</a>
+      <a href="#feed"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l2.4 5.1 5.6.7-4.1 3.8 1.1 5.5L12 16.4 7 19.1l1.1-5.5L4 9.8l5.6-.7z"/></svg>Feed</a>
+      <a href="#browse"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 4.5h6v6h-6zM13.5 4.5h6v6h-6zM4.5 13.5h6v6h-6zM13.5 13.5h6v6h-6z"/></svg>Browse</a>
+      <a href="#watchlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4h11v16L12 16l-5.5 4z"/></svg>Watchlist<b id="nav-count" hidden></b></a>
+      <a href="#friends"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 19.5c0-4 2.5-5.5 6.5-5.5s6.5 1.5 6.5 5.5M16 5a3.2 3.2 0 0 1 0 6.2M18 14.3c2.3.6 3.5 2.2 3.5 5.2"/></svg>Friends</a>
+      <a href="#profile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20c0-4.5 3-6 7.5-6s7.5 1.5 7.5 6"/></svg>Profile</a>
     </nav>
   </header>
 
   <main>
-    <section id="swipe" class="band hero" aria-labelledby="h-swipe">
-      <div class="hello">
-        <h1 id="h-swipe">What are we watching?</h1>
-        <p class="tag">Watch smarter. Share better. Decide faster.</p>
-        <div id="now" class="now" aria-live="polite"></div>
+    <section id="swipe" class="hero" aria-labelledby="h-swipe">
+      <h1 id="h-swipe">What are we watching tonight?</h1>
+      <div id="now" class="now" aria-live="polite"></div>
+      <div class="calls">
+        <button data-act="no" aria-keyshortcuts="ArrowLeft"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></i>Not for me</button>
+        <button data-act="seen" aria-keyshortcuts="ArrowUp"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>Seen it</button>
+        <button data-act="yes" aria-keyshortcuts="ArrowRight"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></i>Want to watch</button>
       </div>
+      <p class="hint">Swipe the poster, or use the left, up and right arrow keys.</p>
       <div class="stage">
-        <svg class="heap back" viewBox="0 0 400 200" aria-hidden="true"></svg>
-        <div id="deck" class="deck" tabindex="0" role="group" aria-label="Swipe deck. Left arrow: not for me. Up arrow: seen it. Right arrow: add to watchlist."></div>
-        <svg class="heap front" viewBox="0 0 400 90" aria-hidden="true"></svg>
-        <div class="tub">
-          <svg viewBox="0 0 400 176" preserveAspectRatio="none" aria-hidden="true"></svg>
-          <div class="plate">
-            <button data-act="no" aria-keyshortcuts="ArrowLeft"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></i>Not for me</button>
-            <button data-act="seen" aria-keyshortcuts="ArrowUp"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg></i>Seen it</button>
-            <button data-act="yes" aria-keyshortcuts="ArrowRight"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></i>Want it</button>
-          </div>
-        </div>
+        <div id="deck" class="deck" tabindex="0" role="group" aria-label="Swipe deck. Left arrow: not for me. Up arrow: seen it. Right arrow: want to watch."></div>
       </div>
     </section>
 
@@ -91,7 +94,7 @@
       </div>
       <div class="col">
         <h2 id="h-tonight">Pick tonight’s</h2>
-        <p class="sub">Can’t agree? Let the tub decide.</p>
+        <p class="sub">Can’t agree? Leave it to us.</p>
         <div class="tools">
           <label class="field grow"><span>Pick from</span><select id="p-from"></select></label>
           <label class="field grow"><span>Time you’ve got</span><select id="p-time"><option value="">All night</option><option value="45">45 minutes</option><option value="100">1 h 40</option><option value="120">2 hours</option><option value="150">2 h 30</option></select></label>
@@ -131,8 +134,9 @@
 
   <footer class="band footer">
     <p class="logo">WhatFlix</p>
-    <p>Built with 🍕 &amp; 💬 by Seb &amp; ChatGPT</p>
-    <p class="small">Posters are WhatFlix’s own drawings. TV search uses data from <a href="https://www.tvmaze.com" rel="noopener">TVmaze</a>, licensed <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noopener">CC BY-SA</a>.</p>
+    <p>Watch smarter. Share better. Decide faster.</p>
+    <p>Built with pizza and conversation by Seb &amp; ChatGPT</p>
+    <p class="small">Posters are WhatFlix’s own artwork. TV search uses data from <a href="https://www.tvmaze.com" rel="noopener">TVmaze</a>, licensed <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noopener">CC BY-SA</a>.</p>
   </footer>
 
   <dialog id="sheet" aria-labelledby="sheet-title"></dialog>

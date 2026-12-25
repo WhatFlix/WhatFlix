@@ -106,57 +106,20 @@
   };
 
   /* ---------- posters ---------- */
-  // Finds the biggest type size (in % of the poster's width) at which the title fits its space,
-  // or a slightly smaller one if that saves a line ("Paddington 2" rather than "Paddington / 2").
-  const fit = (text, wide) => {
-    const words = text.split(/\s+/);
-    let best = null;
-    for (let size = 27; size > 7; size -= 0.5) {
-      const per = 87 / (size * wide), lines = [''];
-      for (const w of words) { const last = lines.length - 1; if (!lines[last]) lines[last] = w; else if ((lines[last] + ' ' + w).length <= per) lines[last] += ' ' + w; else lines.push(w); }
-      if (!lines.every(l => l.length <= per) || lines.length * size * 1.04 > 37) continue;
-      if (!best || (lines.length < best.n && size >= best.size * 0.78)) best = { size, n: lines.length, text: lines.join('\n') };
-    }
-    return best || { size: 7, text };
-  };
-  const PLAIN = [['#cf2618', '#fff', '#b31d11'], ['#1f6f8b', '#fff', '#1a5f77'], ['#2f8257', '#fff', '#28704b'], ['#f07a1c', '#2b0a10', '#e06d12'], ['#24508f', '#ffe08a', '#1f467e'], ['#ffd84d', '#2b0a10', '#f5c92f']];
+  const PLAIN = ['#5b1f2a', '#1f3d4d', '#2c4636', '#6b4524', '#3a3450', '#3d4247'];
   const posterInner = t => {
-    const drawn = POSTERS[t.id];
-    if (drawn) { const f = fit(t.t, drawn.f === 'script' ? 0.71 : 0.47); return { cls: `${drawn.at} ${drawn.f || ''}`, style: `--bg:${drawn.bg};--fg:${drawn.fg};--fs:${f.size}cqw`, html: `<svg viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${drawn.a}</svg><b>${esc(f.text)}</b>` }; }
-    const [bg, fg, stripe] = PLAIN[[...t.id].reduce((n, c) => n + c.charCodeAt(0), 0) % PLAIN.length], f = fit(t.t, 0.47);
-    const bars = [0, 1, 2, 3].map(i => `<rect x="${i * 50}" y="0" width="25" height="300" fill="${stripe}"/>`).join('');
-    return { cls: 'bottom', style: `--bg:${bg};--fg:${fg};--fs:${f.size}cqw`, html: `<svg viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${bars}<g transform="translate(100 104) scale(3)">${KERNEL}</g></svg><b>${esc(f.text)}</b>${t.img ? `<img src="${esc(t.img)}" alt="" loading="lazy">` : ''}` };
+    const caption = `<span class="cap"><b>${esc(t.t)}</b>${t.by ? `<small>${esc(t.by)}</small>` : ''}</span>`, drawn = POSTERS[t.id];
+    if (drawn) return { cls: '', style: `--bg:${drawn.bg};--fg:${drawn.fg}`, glow: drawn.glow || drawn.bg, html: `<svg viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${drawn.a}</svg>${caption}` };
+    const bg = PLAIN[[...t.id].reduce((n, c) => n + c.charCodeAt(0), 0) % PLAIN.length];
+    return { cls: 'plain', style: `--bg:${bg};--fg:#f4efe6`, glow: bg, html: `<em aria-hidden="true">${esc([...t.t][0].toUpperCase())}</em>${caption}${t.img ? `<img src="${esc(t.img)}" alt="" loading="lazy">` : ''}` };
   };
   const poster = (t, tag = 'button') => { const p = posterInner(t); return `<${tag} class="poster ${p.cls}" style="${p.style}" ${tag === 'button' ? `data-act="open" data-id="${esc(t.id)}" aria-label="${esc(t.t)}: details"` : 'aria-hidden="true"'}>${p.html}</${tag}>`; };
   const meta = t => [t.y, t.k === 'tv' ? (t.m ? `series, about ${t.m} min an episode` : 'series') : length(t.m) || 'film'].filter(Boolean).join(', ');
 
-  /* ---------- popcorn ---------- */
-  const KERNEL = '<circle cx="-7" cy="-4" r="9" fill="#fff6d8"/><circle cx="7" cy="-6" r="10" fill="#fffdf3"/><circle cx="9" cy="6" r="8" fill="#fbe5a2"/><circle cx="-5" cy="7" r="9" fill="#ffefc0"/><circle cx="1" cy="1" r="5" fill="#f0b63c"/>';
-  const scatter = (n, w, h, top) => Array.from({ length: n }, (_, i) => { const x = 18 + (i * 61.8) % (w - 36), arc = Math.sin((x / w) * Math.PI), y = h - 14 - ((i * 37) % 100) / 100 * top * arc; return { x, y, r: (i * 47) % 360, s: 0.95 + (i % 4) * 0.13 }; })
-    .sort((a, b) => a.y - b.y).map(k => `<g transform="translate(${k.x.toFixed(1)} ${k.y.toFixed(1)}) rotate(${k.r}) scale(${k.s.toFixed(2)})">${KERNEL}</g>`).join('');
-  $('.heap.back').innerHTML = scatter(62, 400, 200, 130);
-  $('.heap.front').innerHTML = scatter(40, 400, 90, 34);
-  $('.tub svg').innerHTML = (() => {
-    const n = 11, top = 400 / n, bottom = 316 / n;
-    let s = '';
-    for (let i = 0; i < n; i++) s += `<path d="M${i * top} 8q${top / 2} -16 ${top} 0L${42 + (i + 1) * bottom} 176H${42 + i * bottom}z" fill="${i % 2 ? '#fff8e4' : '#d8281c'}"/>`;
-    return s + '<path d="M0 8l400 0-4 16H4z" fill="#2b0a10" opacity=".12"/><path d="M364 8h36l-42 168h-34z" fill="#2b0a10" opacity=".14"/>';
-  })();
-  const pop = () => {
-    if (calm.matches) return;
-    for (let i = 0; i < 9; i++) {
-      const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      el.setAttribute('viewBox', '-20 -20 40 40'); el.setAttribute('class', 'pop'); el.innerHTML = KERNEL;
-      $('.stage').append(el);
-      const x = (i - 4) * 38, up = 150 + (i * 53) % 120;
-      el.animate([{ transform: 'translate(-50%, 0)' }, { transform: `translate(calc(-50% + ${x * 0.7}px), ${-up}px) rotate(${x * 2}deg)`, offset: 0.45, easing: 'ease-in' }, { transform: `translate(calc(-50% + ${x}px), 40px) rotate(${x * 4}deg)` }], { duration: 850 + i * 30, easing: 'ease-out' }).onfinish = () => el.remove();
-    }
-  };
-
   /* ---------- the swipe deck ---------- */
   const deck = $('#deck');
-  let queue = [];
-  const STAMP = { yes: ['Want it', '#cf2618'], no: ['Nope', '#2b0a10'], seen: ['Seen it', '#8a5a00'] };
+  let queue = [], nowShown = '';
+  const STAMP = { yes: 'Want to watch', no: 'Not for me', seen: 'Seen it' };
   const drawDeck = () => {
     queue = queue.filter(id => !status(id));
     for (const t of ranked()) { if (queue.length >= 3) break; if (!queue.includes(t.id)) queue.push(t.id); }
@@ -172,16 +135,17 @@
     }
     for (const el of deck.querySelectorAll('.gone')) deck.append(el);
     const t = title(queue[0]);
-    for (const b of document.querySelectorAll('.plate button')) b.disabled = !t;
-    if (!t) deck.insertAdjacentHTML('beforeend', '<div class="empty"><p><strong>That’s the whole tub.</strong></p><p>You’ve been through every title.</p><a class="btn fixed" href="#tonight" data-act="goto-tonight">Pick tonight’s</a></div>');
-    const now = t ? `<h2>${esc(t.t)}</h2><p class="meta">${esc(meta(t))}</p><p class="line">${esc(t.line)}</p><p class="hint">Drag the poster, or use the left, up and right arrow keys.</p>` : '<h2>Nothing left to swipe</h2><p class="line">Search for any TV show in Browse, or add a film of your own.</p>';
-    if ($('#now').innerHTML !== now) $('#now').innerHTML = now;
+    for (const b of document.querySelectorAll('.calls button')) b.disabled = !t;
+    if (!t) deck.insertAdjacentHTML('beforeend', '<div class="empty"><p>You’ve been through every title.</p><a class="btn" href="#tonight" data-act="goto-tonight">Pick tonight’s</a></div>');
+    const now = t ? `<h2${t.t.length > 20 ? ' class="long"' : ''}>${esc(t.t)}</h2><p class="meta">${esc(meta(t))}</p><p class="line">${esc(t.line)}</p>` : '<h2>Nothing left to swipe</h2><p class="line">Search for any TV show in Browse, or add a film of your own.</p>';
+    if (nowShown !== now) $('#now').innerHTML = nowShown = now;
+    // The room takes its light from the poster on show.
+    $('#swipe').style.setProperty('--glow', t ? posterInner(t).glow : '#3d4247');
   };
   const stamp = (el, how, strength) => {
     let s = el.querySelector('.stamp');
     if (!s) { s = document.createElement('span'); s.className = 'stamp'; el.append(s); }
-    const [text, colour] = STAMP[how];
-    s.textContent = text; s.style.color = colour; s.style.opacity = strength;
+    s.textContent = STAMP[how]; s.style.opacity = strength;
   };
   const swipe = how => {
     const id = queue[0], el = deck.querySelector(`[data-card="${id}"]`);
@@ -196,7 +160,6 @@
       el.style.opacity = 0;
       setTimeout(() => el.remove(), 300);
     }
-    if (how === 'yes') pop();
     ACTIONS[how === 'yes' ? 'want' : how](id);
   };
   let drag = null;
@@ -235,7 +198,7 @@
   /* ---------- feed ---------- */
   const drawFeed = () => {
     const picks = ranked().filter(t => t.id !== queue[0]).slice(0, 6), known = liked().length;
-    $('#feed-sub').textContent = !picks.length ? 'You’ve sorted every title we have. Search TVmaze below for more.' : known ? `Based on ${known === 1 ? 'the one title' : `the ${known} titles`} you’ve picked so far. It gets better the more you swipe.` : 'House favourites to start with. Swipe a few and these become yours.';
+    $('#feed-sub').textContent = !picks.length ? 'You’ve sorted every title we have. Search TVmaze below for more.' : known ? `Based on ${known === 1 ? 'the one title' : `the ${known} titles`} you’ve picked so far. It gets better the more you swipe.` : 'A few favourites to begin with. Swipe a little and these become yours.';
     $('#feed-list').innerHTML = picks.map(t => `<div class="pick">${poster(t)}<p>${esc(t.t)}</p><p>${esc(because(t))}</p></div>`).join('');
   };
 
@@ -248,7 +211,7 @@
     $('#vibes').innerHTML = Object.entries({ '': 'Any vibe', ...VIBES }).map(([k, v]) => `<button data-act="vibe" data-id="${k}" aria-pressed="${vibe === k}">${esc(v)}</button>`).join('');
     const q = plain($('#q').value.trim()), kind = $('#f-kind').value, time = Number($('#f-time').value) || Infinity, quick = $('#f-slow').checked;
     const hits = TITLES.filter(t => (!vibe || t.v.includes(vibe)) && (!kind || t.k === kind) && t.m <= time && !(quick && t.slow) && (!q || plain([t.t, t.by, ...t.g].join(' ')).includes(q)));
-    $('#browse-count').textContent = hits.length ? plural(hits.length, 'title') : q ? 'Not in our tub. Try the TV results below, or add it yourself.' : 'Nothing fits all of that. Loosen a filter.';
+    $('#browse-count').textContent = hits.length ? plural(hits.length, 'title') : q ? 'Not in our collection. Try the TV results below, or add it yourself.' : 'Nothing fits all of that. Loosen a filter.';
     const whole = showAll || vibe || q || kind || quick || time < Infinity || hits.length <= FIRST;
     $('#browse-all').hidden = whole;
     $('#browse-all button').textContent = `Show all ${hits.length}`;
@@ -332,7 +295,7 @@
     if (!t) {
       const n = pool().length;
       el.className = 'ticket blank';
-      el.innerHTML = n ? `<div><h3>${n === 1 ? 'One title fits' : `${n} titles, one sofa`}</h3><button class="btn" data-act="pick">Pick for us</button></div>` : `<div><h3>Nothing fits that</h3><p>${$('#p-from').value.startsWith('f:') ? 'You don’t have a match in that time yet.' : 'Add a few titles, or give yourself longer.'}</p><button class="btn" data-act="surprise">Surprise me instead</button></div>`;
+      el.innerHTML = n ? `<div><h3>${n === 1 ? 'One title fits' : `${n} to choose from`}</h3><button class="btn" data-act="pick">Pick for us</button></div>` : `<div><h3>Nothing fits that</h3><p>${$('#p-from').value.startsWith('f:') ? 'You don’t have a match in that time yet.' : 'Add a few titles, or give yourself longer.'}</p><button class="btn" data-act="surprise">Surprise me instead</button></div>`;
       return;
     }
     el.className = 'ticket';
@@ -412,9 +375,9 @@
     const up = w.filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 6), down = w.filter(x => x[1] < 0).sort((a, b) => a[1] - b[1]).slice(0, 6);
     const top = Math.max(1, ...up.concat(down).map(x => Math.abs(x[1])));
     const bars = list => `<ul>${list.map(([l, n]) => `<li><span>${esc(l)}</span><i style="width:${Math.max(4, Math.abs(n) / top * 100).toFixed(0)}%"></i></li>`).join('')}</ul>`;
-    $('#taste').innerHTML = up.length + down.length ? `<div><h3>More of this</h3>${up.length ? bars(up) : '<p>Nothing yet. Tough crowd.</p>'}</div><div class="down"><h3>Less of this</h3>${down.length ? bars(down) : '<p>Nothing yet. You’re easy to please.</p>'}</div>` : '<p>Swipe a few titles and your taste shows up here.</p>';
+    $('#taste').innerHTML = up.length + down.length ? `<div><h3>More of this</h3>${up.length ? bars(up) : '<p>Nothing yet.</p>'}</div><div class="down"><h3>Less of this</h3>${down.length ? bars(down) : '<p>Nothing yet.</p>'}</div>` : '<p>Swipe a few titles and your taste shows up here.</p>';
     seen.sort((a, b) => (b[1].d || '').localeCompare(a[1].d || ''));
-    $('#seen-box').innerHTML = seen.length ? `<h3>Seen it. Any good?</h3><ul class="rows">${seen.map(([id, s]) => { const t = title(id); return `<li>${poster(t)}<div><h3>${esc(t.t)}</h3><p>${s.d ? 'Watched ' + new Date(s.d + 'T12:00').toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }) : esc(meta(t))}</p></div><div class="acts"><button class="mini" data-act="rate" data-r="1" data-id="${esc(id)}" aria-pressed="${s.r === 1}" aria-label="Loved ${esc(t.t)}">Loved it</button><button class="mini" data-act="rate" data-r="-1" data-id="${esc(id)}" aria-pressed="${s.r === -1}" aria-label="Did not like ${esc(t.t)}">Nah</button></div></li>`; }).join('')}</ul>` : '';
+    $('#seen-box').innerHTML = seen.length ? `<h3>What you’ve seen</h3><ul class="rows">${seen.map(([id, s]) => { const t = title(id); return `<li>${poster(t)}<div><h3>${esc(t.t)}</h3><p>${s.d ? 'Watched ' + new Date(s.d + 'T12:00').toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }) : esc(meta(t))}</p></div><div class="acts"><button class="mini" data-act="rate" data-r="1" data-id="${esc(id)}" aria-pressed="${s.r === 1}" aria-label="Loved ${esc(t.t)}">Loved it</button><button class="mini" data-act="rate" data-r="-1" data-id="${esc(id)}" aria-pressed="${s.r === -1}" aria-label="Did not like ${esc(t.t)}">Not for me</button></div></li>`; }).join('')}</ul>` : '';
   };
 
   /* ---------- the sheet and the toast ---------- */
@@ -462,20 +425,20 @@
     const b = e.target.closest('[data-act]');
     if (!b || b.disabled) return;
     const { act, id } = b.dataset;
-    if (b.closest('.plate')) return swipe(act);
+    if (b.closest('.calls')) return swipe(act);
     if (act === 'goto-tonight') e.preventDefault();
     if (act === 'rate') { const r = Number(b.dataset.r); return change('', () => { state.seen[id].r = state.seen[id].r === r ? 0 : r; }); }
     if (ACTIONS[act]) { if (sheet.open) sheet.close(); if (id === pick) pick = null; return ACTIONS[act](id); }
     DO[act]?.(id);
   });
 
-  // A TVmaze picture that won't load gives way to the striped poster underneath it.
+  // A TVmaze picture that won't load gives way to the lettered poster underneath it.
   document.addEventListener('error', e => { if (e.target.matches?.('.poster img')) e.target.remove(); }, true);
 
   /* ---------- drawing ---------- */
   function render() {
     // Redrawing replaces the button that was just pressed, so put the keyboard back where it was.
-    const a = document.activeElement, home = a?.closest?.('section[id]'), key = a?.dataset?.act && !a.closest('.plate') ? `[data-act="${a.dataset.act}"][data-id="${CSS.escape(a.dataset.id || '')}"]${a.dataset.r ? `[data-r="${a.dataset.r}"]` : ''}` : '';
+    const a = document.activeElement, home = a?.closest?.('section[id]'), key = a?.dataset?.act && !a.closest('.calls') ? `[data-act="${a.dataset.act}"][data-id="${CSS.escape(a.dataset.id || '')}"]${a.dataset.r ? `[data-r="${a.dataset.r}"]` : ''}` : '';
     if (pick && status(pick) === 'seen') pick = null;
     drawDeck(); drawFeed(); drawBrowse(); drawWant(); drawFrom(); drawTicket(); drawFriends(); drawProfile();
     if (key && home && !a.isConnected) (home.querySelector(key) || home.querySelector('button, select, input'))?.focus({ preventScroll: true });
@@ -485,6 +448,9 @@
     for (const el of document.querySelectorAll('[data-mins]')) el.textContent = endsText(Number(el.dataset.mins));
     for (const el of document.querySelectorAll('[data-clock]')) el.textContent = clock(Number(el.dataset.clock));
   }, 20000);
+  const bar = $('.bar'), topBar = () => bar.classList.toggle('solid', scrollY > 40);
+  addEventListener('scroll', topBar, { passive: true });
+  topBar();
   addEventListener('storage', e => { if (e.key === KEY) { state = load(); render(); } });
   const fromHash = () => { if (!location.hash.startsWith('#list=')) return; const link = location.hash; history.replaceState(null, '', location.pathname + location.search); if (!openLink(link)) toast('That link looks incomplete. Ask your friend to share it again.'); };
   addEventListener('hashchange', fromHash);
