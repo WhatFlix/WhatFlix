@@ -2,7 +2,7 @@
 {
   // The film search relay (relay/worker.js). Leave it empty and WhatFlix searches TV shows only.
   // Its address must also be in connect-src in index.html.
-  const RELAY = '';
+  const RELAY = 'https://whatflix-search.sebbthompson.workers.dev';
 
   /* ---------- small helpers ---------- */
   const $ = sel => document.querySelector(sel);
