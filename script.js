@@ -264,7 +264,11 @@
     const note = { wait: 'Looking…', fail: 'Couldn’t reach TVmaze. Check your connection and try the search again.', none: `No TV shows called “${esc(raw)}”.` }[tv.state] || '';
     box.innerHTML = `<h3>More TV shows for “${esc(raw)}”, from TVmaze</h3>${note ? `<p class="sub">${note}</p>` : ''}<ul class="rows">${rows}</ul><button class="btn alt" data-act="add-own">Add “${esc(raw.slice(0, 60))}” as a film</button>`;
   };
-  const strip = html => new DOMParser().parseFromString(html || '', 'text/html').body.textContent.trim();
+  // TVmaze descriptions are HTML and can run long: keep the words, up to about 260 characters.
+  const strip = html => {
+    const text = new DOMParser().parseFromString((html || '').replace(/<(\/p|br)[^>]*>/gi, ' '), 'text/html').body.textContent.replace(/\s+/g, ' ').trim();
+    return text.length > 260 ? text.slice(0, 260).replace(/\s+\S*$/, '').replace(/[,;:.–—-]+$/, '') + '…' : text;
+  };
   const searchTv = async q => {
     request?.abort();
     request = new AbortController();
@@ -464,6 +468,9 @@
     if (ACTIONS[act]) { if (sheet.open) sheet.close(); if (id === pick) pick = null; return ACTIONS[act](id); }
     DO[act]?.(id);
   });
+
+  // A TVmaze picture that won't load gives way to the striped poster underneath it.
+  document.addEventListener('error', e => { if (e.target.matches?.('.poster img')) e.target.remove(); }, true);
 
   /* ---------- drawing ---------- */
   function render() {
