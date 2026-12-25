@@ -2,69 +2,145 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>WhatFlix</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>WhatFlix: what are we watching?</title>
+  <meta name="description" content="Swipe through films and series, build a watchlist, swap lists with friends and let WhatFlix pick tonight’s." />
+  <!-- Friends' links are untrusted, so nothing but our own scripts may run. TVmaze is the only outside service. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://static.tvmaze.com; connect-src https://api.tvmaze.com; manifest-src 'self'; base-uri 'none'; form-action 'none'" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta name="theme-color" content="#ffd84d" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#2b0a10" media="(prefers-color-scheme: dark)" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="WhatFlix: what are we watching?" />
+  <meta property="og:description" content="Watch smarter. Share better. Decide faster." />
+  <meta property="og:url" content="https://whatflix.github.io/WhatFlix/" />
+  <meta property="og:image" content="https://whatflix.github.io/WhatFlix/share.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icon-180.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="preload" href="fonts/shrikhand-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <header>
-    <h1>🍿 WhatFlix</h1>
-    <p>Watch smarter. Share better. Decide faster.</p>
+  <a class="skip" href="#swipe">Skip to the swiping</a>
+
+  <header class="bar">
+    <a class="logo" href="#swipe">WhatFlix</a>
+    <nav aria-label="Sections">
+      <a href="#feed"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.2L12 17l-5.6 3.1 1.2-6.2L3 9.6l6.3-.8z"/></svg>Feed</a>
+      <a href="#browse"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Browse</a>
+      <a href="#watchlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>Watchlist<b id="nav-count" hidden></b></a>
+      <a href="#friends"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM1 20c0-5 3-7 7-7s7 2 7 7zM16.5 11a3.3 3.3 0 1 0-1-6.4 6 6 0 0 1-.7 6c.5.3 1.1.4 1.7.4zM17 20h6c0-4.5-2.5-6.5-6.5-6.5q-.8 0-1.5.15C16.6 15.2 17 17.5 17 20z"/></svg>Friends</a>
+      <a href="#profile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM3 22c0-6 4-8 9-8s9 2 9 8z"/></svg>Profile</a>
+    </nav>
   </header>
 
-  <nav>
-    <a href="#feed">Feed</a>
-    <a href="#browse">Browse</a>
-    <a href="#watchlist">Watchlist</a>
-    <a href="#friends">Friends</a>
-    <a href="#profile">Profile</a>
-  </nav>
+  <main>
+    <section id="swipe" class="band hero" aria-labelledby="h-swipe">
+      <div class="hello">
+        <h1 id="h-swipe">What are we watching?</h1>
+        <p class="tag">Watch smarter. Share better. Decide faster.</p>
+        <div id="now" class="now" aria-live="polite"></div>
+      </div>
+      <div class="stage">
+        <svg class="heap back" viewBox="0 0 400 200" aria-hidden="true"></svg>
+        <div id="deck" class="deck" tabindex="0" role="group" aria-label="Swipe deck. Left arrow: not for me. Up arrow: seen it. Right arrow: add to watchlist."></div>
+        <svg class="heap front" viewBox="0 0 400 90" aria-hidden="true"></svg>
+        <div class="tub">
+          <svg viewBox="0 0 400 176" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <div class="plate">
+            <button data-act="no" aria-keyshortcuts="ArrowLeft"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></i>Not for me</button>
+            <button data-act="seen" aria-keyshortcuts="ArrowUp"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg></i>Seen it</button>
+            <button data-act="yes" aria-keyshortcuts="ArrowRight"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></i>Want it</button>
+          </div>
+        </div>
+      </div>
+    </section>
 
-  <section id="feed">
-    <h2>🔥 Top Picks This Week</h2>
-    <div class="card">Succession – Recommended by 3 friends</div>
-    <div class="card">Everything Everywhere All At Once – Trending Now</div>
-    <div class="card">The Bear – “Changed my life” – @lottie</div>
-  </section>
+    <section id="feed" class="band" aria-labelledby="h-feed">
+      <h2 id="h-feed">Top picks for you</h2>
+      <p id="feed-sub" class="sub"></p>
+      <div id="feed-list" class="picks"></div>
+    </section>
 
-  <section id="browse">
-    <h2>🎯 Browse by Vibe</h2>
-    <div class="card">😄 Feel-Good</div>
-    <div class="card">🧠 Thought-Provoking</div>
-    <div class="card">👻 Dark & Twisty</div>
-  </section>
+    <section id="browse" class="band" aria-labelledby="h-browse">
+      <h2 id="h-browse">Browse by vibe</h2>
+      <div class="filters">
+        <div id="vibes" class="chips" role="group" aria-label="Vibe"></div>
+        <div class="tools">
+          <label class="field grow"><span>Search</span><input id="q" type="search" placeholder="Title, director or genre" autocomplete="off" spellcheck="false" /></label>
+          <label class="field"><span>Type</span><select id="f-kind"><option value="">Films and series</option><option value="film">Films</option><option value="tv">Series</option></select></label>
+          <label class="field"><span>Time you’ve got</span><select id="f-time"><option value="">As long as it takes</option><option value="45">Under 45 minutes</option><option value="100">Under 1 h 40</option><option value="120">Up to 2 hours</option></select></label>
+          <label class="check"><input id="f-slow" type="checkbox" />No slow burners</label>
+        </div>
+      </div>
+      <p id="browse-count" class="sub" role="status"></p>
+      <div id="browse-list" class="grid"></div>
+      <p id="browse-all" class="all" hidden><button class="btn alt" data-act="all">Show all</button></p>
+      <div id="more" class="more" hidden></div>
+    </section>
 
-  <section id="watchlist">
-    <h2>📺 Your Watchlist</h2>
-    <div class="card">You haven’t added anything yet.</div>
-  </section>
+    <section id="watchlist" class="band" aria-labelledby="h-watchlist">
+      <div class="col">
+        <h2 id="h-watchlist">Your watchlist</h2>
+        <p id="want-sub" class="sub"></p>
+        <ul id="want-list" class="rows"></ul>
+      </div>
+      <div class="col">
+        <h2 id="h-tonight">Pick tonight’s</h2>
+        <p class="sub">Can’t agree? Let the tub decide.</p>
+        <div class="tools">
+          <label class="field grow"><span>Pick from</span><select id="p-from"></select></label>
+          <label class="field grow"><span>Time you’ve got</span><select id="p-time"><option value="">All night</option><option value="45">45 minutes</option><option value="100">1 h 40</option><option value="120">2 hours</option><option value="150">2 h 30</option></select></label>
+        </div>
+        <div id="ticket" class="ticket" aria-live="polite"></div>
+      </div>
+    </section>
 
-  <section id="friends">
-    <h2>👯 What Your Friends Are Watching</h2>
-    <div class="card">@seb just watched <em>Poor Things</em></div>
-    <div class="card">@hatspopcorn rewatched <em>Paddington 2</em></div>
-  </section>
+    <section id="friends" class="band" aria-labelledby="h-friends">
+      <h2 id="h-friends">Watch with friends</h2>
+      <p class="sub">Send a friend your list. When they send theirs back, WhatFlix shows what you both want to watch.</p>
+      <div class="swap">
+        <div class="box">
+          <h3>Send your list</h3>
+          <label class="field"><span>Your name</span><input id="name" type="text" maxlength="30" autocomplete="given-name" placeholder="So they know who it’s from" /></label>
+          <p id="share-sum"></p>
+          <button class="btn" data-act="share">Share my list</button>
+        </div>
+        <div class="box">
+          <h3>Got a link from a friend?</h3>
+          <label class="field"><span>Paste it here</span><input id="paste" type="url" autocomplete="off" spellcheck="false" placeholder="https://whatflix.github.io/…" /></label>
+          <p id="paste-msg" role="status">Or just open their link on this device.</p>
+          <button class="btn alt" data-act="paste">Open their list</button>
+        </div>
+      </div>
+      <div id="friend-list" class="mates"></div>
+    </section>
 
-  <section id="profile">
-    <h2>🧑‍🚀 Your Profile</h2>
-    <div class="card">Fave Genres: Sci-fi, Comedy, A24 stuff</div>
-    <div class="card">Hates: Slow burners</div>
-    <div class="card">Watch streak: 4 nights in a row 🍿</div>
-  </section>
+    <section id="profile" class="band" aria-labelledby="h-profile">
+      <h2 id="h-profile">Your profile</h2>
+      <div id="stats" class="stats"></div>
+      <div id="taste" class="taste"></div>
+      <div id="seen-box"></div>
+      <p class="small">Your lists are saved in this browser only. There’s no account. <button class="link" data-act="reset">Start again from scratch</button></p>
+    </section>
+  </main>
 
-  <div class="tinder-container">
-    <h2>🎬 Swipe for Recs</h2>
-    <div id="movie-card" class="card">Loading...</div>
-    <div class="buttons">
-      <button onclick="swipe('no')">👎</button>
-      <button onclick="swipe('yes')">👍</button>
-    </div>
-  </div>
+  <footer class="band footer">
+    <p class="logo">WhatFlix</p>
+    <p>Built with 🍕 &amp; 💬 by Seb &amp; ChatGPT</p>
+    <p class="small">Posters are WhatFlix’s own drawings. TV search uses data from <a href="https://www.tvmaze.com" rel="noopener">TVmaze</a>, licensed <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noopener">CC BY-SA</a>.</p>
+  </footer>
 
-  <div class="footer">
-    Built with 🍕 & 💬 by Seb & ChatGPT
-  </div>
+  <dialog id="sheet" aria-labelledby="sheet-title"></dialog>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <noscript><p class="toast">WhatFlix needs JavaScript switched on to work.</p></noscript>
 
+  <script src="titles.js"></script>
+  <script src="posters.js"></script>
   <script src="script.js"></script>
 </body>
 </html>
