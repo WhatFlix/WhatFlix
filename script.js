@@ -1,5 +1,9 @@
 'use strict';
 {
+  // The film search relay (relay/worker.js). Leave it empty and WhatFlix searches TV shows only.
+  // Its address must also be in connect-src in index.html.
+  const RELAY = '';
+
   /* ---------- small helpers ---------- */
   const $ = sel => document.querySelector(sel);
   const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -14,7 +18,9 @@
 
   /* ---------- saved state ---------- */
   const KEY = 'whatflix.v1';
-  const OWN_ID = /^(tv|x)-[a-z0-9]{1,16}$/;   // titles that aren't in the catalogue: TVmaze ones and hand-typed ones
+  const OWN_ID = /^(tv|m|x)-[a-z0-9]{1,16}$/;   // titles that aren't in the catalogue: from TVmaze, from TMDB, and hand-typed
+  const FILM_ID = /^m-[1-9]\d{0,8}$/;
+  const age = t => (Date.now() - t.at) / 864e5;   // days since a film's details came from TMDB
   const catalogue = new Map(TITLES.map(t => [t.id, t]));
   const blank = () => ({ me: randomId(), name: '', want: [], no: [], seen: {}, extra: {}, friends: [] });
 
@@ -23,7 +29,13 @@
     if (!OWN_ID.test(id) || !o || typeof o !== 'object' || typeof o.t !== 'string' || !o.t.trim()) return null;
     const words = a => Array.isArray(a) ? a.filter(s => typeof s === 'string').slice(0, 6).map(s => s.slice(0, 24)) : [];
     const img = typeof o.img === 'string' && o.img.startsWith('https://static.tvmaze.com/') ? o.img : '';
-    return { id, t: o.t.trim().slice(0, 90), y: String(o.y || '').slice(0, 12), k: o.k === 'tv' ? 'tv' : 'film', m: Math.min(999, Math.max(0, Math.round(Number(o.m)) || 0)), g: words(o.g), v: [], by: '', line: String(o.line || '').slice(0, 400), img };
+    const t = { id, t: o.t.trim().slice(0, 90), y: String(o.y || '').slice(0, 12), k: o.k === 'tv' ? 'tv' : 'film', m: Math.min(999, Math.max(0, Math.round(Number(o.m)) || 0)), g: words(o.g), v: [], by: '', line: String(o.line || '').slice(0, 400), img };
+    if (!id.startsWith('m-')) return t;
+    if (!FILM_ID.test(id)) return null;
+    t.at = Math.min(Date.now(), Number(o.at) || 0);
+    t.p = /^\/[\w-]{5,60}\.(jpg|png)$/.test(o.p) ? o.p : '';
+    // TMDB's terms again: past 6 months keep only the name, until refreshFilms() has asked for the rest afresh.
+    return t.at && age(t) > 180 ? { ...t, m: 0, g: [], line: '', p: '' } : t;
   };
   const cleanIds = (ids, extra) => Array.isArray(ids) ? [...new Set(ids)].filter(id => typeof id === 'string' && (catalogue.has(id) || Object.hasOwn(extra, id))).slice(0, 300) : [];
   const cleanExtra = raw => {
@@ -56,7 +68,7 @@
   save();
 
   const title = id => catalogue.get(id) || (Object.hasOwn(state.extra, id) ? state.extra[id] : null) || found.get(id) || state.friends.map(f => f.extra[id]).find(Boolean) || (incoming && incoming.extra[id]) || null;
-  const found = new Map();      // the last TVmaze results
+  const found = new Map();      // the latest search results
   let incoming = null;          // a friend's list being looked at but not saved yet
   const status = id => Object.hasOwn(state.seen, id) ? 'seen' : state.want.includes(id) ? 'want' : state.no.includes(id) ? 'no' : '';
 
@@ -110,7 +122,7 @@
   const fresh = typeof TMDB === 'object' && Date.now() - Date.parse(TMDB.fetched) < 180 * 864e5;
   const net = navigator.connection, thrifty = Boolean(net && (net.saveData || /2g|3g/.test(net.effectiveType)));   // go easy on slow or metered connections
   const photo = (t, size) => {
-    const path = fresh && Object.hasOwn(TMDB.posters, t.id) && TMDB.posters[t.id];
+    const path = t.p || (fresh && Object.hasOwn(TMDB.posters, t.id) && TMDB.posters[t.id]);
     if (!path) return '';
     const at = w => `https://image.tmdb.org/t/p/w${w}${esc(path)}`, big = size === 'big';
     return `<img src="${at(big ? 342 : 185)}" srcset="${(thrifty ? (big ? [342] : [92, 185]) : big ? [342, 500] : [92, 185, 342]).map(w => `${at(w)} ${w}w`).join(', ')}" sizes="${big ? '(max-width: 700px) 66vw, 400px' : size === 'small' ? '60px' : '(max-width: 700px) 32vw, 190px'}" alt="" crossorigin="anonymous"${big ? '' : ' loading="lazy"'}>`;
@@ -120,7 +132,7 @@
     const caption = `<span class="cap"><b>${esc(t.t)}</b>${t.by ? `<small>${esc(t.by)}</small>` : ''}</span>`, drawn = POSTERS[t.id], real = photo(t, size);
     if (drawn) return { cls: real && 'photo', style: `--bg:${drawn.bg};--fg:${drawn.fg}`, glow: drawn.glow || drawn.bg, html: `<svg viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${drawn.a}</svg>${caption}${real}` };
     const bg = PLAIN[[...t.id].reduce((n, c) => n + c.charCodeAt(0), 0) % PLAIN.length];
-    return { cls: 'plain', style: `--bg:${bg};--fg:#f4efe6`, glow: bg, html: `<em aria-hidden="true">${esc([...t.t][0].toUpperCase())}</em>${caption}${t.img ? `<img src="${esc(t.img)}" alt="" loading="lazy">` : ''}` };
+    return { cls: 'plain', style: `--bg:${bg};--fg:#f4efe6`, glow: bg, html: `<em aria-hidden="true">${esc([...t.t][0].toUpperCase())}</em>${caption}${t.img ? `<img src="${esc(t.img)}" alt="" loading="lazy">` : real}` };
   };
   const poster = (t, tag = 'button', size = '') => { const p = posterInner(t, size); return `<${tag} class="poster ${p.cls}" style="${p.style}" ${tag === 'button' ? `data-act="open" data-id="${esc(t.id)}" aria-label="${esc(t.t)}: details"` : 'aria-hidden="true"'}>${p.html}</${tag}>`; };
   const meta = t => [t.y, t.k === 'tv' ? (t.m ? `series, about ${t.m} min an episode` : 'series') : length(t.m) || 'film'].filter(Boolean).join(', ');
@@ -146,7 +158,7 @@
     const t = title(queue[0]);
     for (const b of document.querySelectorAll('.calls button')) b.disabled = !t;
     if (!t) deck.insertAdjacentHTML('beforeend', '<div class="empty"><p>You’ve been through every title.</p><a class="btn" href="#tonight" data-act="goto-tonight">Pick tonight’s</a></div>');
-    const now = t ? `<h2${t.t.length > 20 ? ' class="long"' : ''}>${esc(t.t)}</h2><p class="meta">${esc(meta(t))}</p><p class="line">${esc(t.line)}</p>` : '<h2>Nothing left to swipe</h2><p class="line">Search for any TV show in Browse, or add a film of your own.</p>';
+    const now = t ? `<h2${t.t.length > 20 ? ' class="long"' : ''}>${esc(t.t)}</h2><p class="meta">${esc(meta(t))}</p><p class="line">${esc(t.line)}</p>` : '<h2>Nothing left to swipe</h2><p class="line">Search for more in Browse, or add a film of your own.</p>';
     if (nowShown !== now) $('#now').innerHTML = nowShown = now;
     // The room takes its light from the poster on show.
     $('#swipe').style.setProperty('--glow', t ? light.get(t.id) || posterInner(t).glow : '#3d4247');
@@ -222,7 +234,7 @@
   /* ---------- feed ---------- */
   const drawFeed = () => {
     const picks = ranked().filter(t => t.id !== queue[0]).slice(0, 6), known = liked().length;
-    $('#feed-sub').textContent = !picks.length ? 'You’ve sorted every title we have. Search TVmaze below for more.' : known ? `Based on ${known === 1 ? 'the one title' : `the ${known} titles`} you’ve picked so far. It gets better the more you swipe.` : 'A few favourites to begin with. Swipe a little and these become yours.';
+    $('#feed-sub').textContent = !picks.length ? 'You’ve sorted every title we have. Search below for more.' : known ? `Based on ${known === 1 ? 'the one title' : `the ${known} titles`} you’ve picked so far. It gets better the more you swipe.` : 'A few favourites to begin with. Swipe a little and these become yours.';
     $('#feed-list').innerHTML = picks.map(t => `<div class="pick">${poster(t)}<p>${esc(t.t)}</p><p>${esc(because(t))}</p></div>`).join('');
   };
 
@@ -235,57 +247,68 @@
     $('#vibes').innerHTML = Object.entries({ '': 'Any vibe', ...VIBES }).map(([k, v]) => `<button data-act="vibe" data-id="${k}" aria-pressed="${vibe === k}">${esc(v)}</button>`).join('');
     const q = plain($('#q').value.trim()), kind = $('#f-kind').value, time = Number($('#f-time').value) || Infinity, quick = $('#f-slow').checked;
     const hits = TITLES.filter(t => (!vibe || t.v.includes(vibe)) && (!kind || t.k === kind) && t.m <= time && !(quick && t.slow) && (!q || plain([t.t, t.by, ...t.g].join(' ')).includes(q)));
-    $('#browse-count').textContent = hits.length ? plural(hits.length, 'title') : q ? 'Not in our collection. Try the TV results below, or add it yourself.' : 'Nothing fits all of that. Loosen a filter.';
+    $('#browse-count').textContent = hits.length ? plural(hits.length, 'title') : q ? 'Not in our collection. Try the results below, or add it yourself.' : 'Nothing fits all of that. Loosen a filter.';
     const whole = showAll || vibe || q || kind || quick || time < Infinity || hits.length <= FIRST;
     $('#browse-all').hidden = whole;
     $('#browse-all button').textContent = `Show all ${hits.length}`;
     $('#browse-list').innerHTML = (whole ? hits : hits.slice(0, FIRST)).map(t => `<div class="cell">${poster(t)}${FLAG[status(t.id)] ? `<span class="flag">${FLAG[status(t.id)]}</span>` : ''}</div>`).join('');
     drawMore();
   };
-  let tv = { q: '', state: '', ids: [] }, timer = 0, request = null;
+  const NONE = { state: '', ids: [] };
+  let films = NONE, tv = NONE, timer = 0, request = null;
   const drawMore = () => {
-    const raw = $('#q').value.trim(), box = $('#more');
+    const raw = $('#q').value.trim(), box = $('#more'), kind = $('#f-kind').value;
     box.hidden = raw.length < 2;
     if (box.hidden) return;
-    const rows = tv.ids.map(title).filter(Boolean).map(t => `<li>${poster(t)}<div><h3>${esc(t.t)}</h3><p>${esc(meta(t))}</p></div><div class="acts">${status(t.id) === 'want' ? '<p>On your list</p>' : `<button class="mini" data-act="want" data-id="${esc(t.id)}" aria-label="Add ${esc(t.t)} to your watchlist">Add</button>`}</div></li>`).join('');
-    const note = { wait: 'Looking…', fail: 'Couldn’t reach TVmaze. Check your connection and try the search again.', none: `No TV shows called “${esc(raw)}”.` }[tv.state] || '';
-    box.innerHTML = `<h3>More TV shows for “${esc(raw)}”, from TVmaze</h3>${note ? `<p class="sub">${note}</p>` : ''}<ul class="rows">${rows}</ul><button class="btn alt" data-act="add-own">Add “${esc(raw.slice(0, 60))}” as a film</button>`;
+    const group = (what, from, { state, ids }) => {
+      const rows = ids.map(title).filter(Boolean).map(t => `<li>${poster(t, 'button', 'small')}<div><h3>${esc(t.t)}</h3><p>${esc(meta(t))}</p></div><div class="acts">${FLAG[status(t.id)] ? `<p>${FLAG[status(t.id)]}</p>` : `<button class="mini" data-act="want" data-id="${esc(t.id)}" aria-label="Add ${esc(t.t)} to your watchlist">Add</button>`}</div></li>`).join('');
+      const note = { wait: 'Looking…', fail: `Couldn’t reach ${from}. Check your connection and try the search again.`, none: `No other ${what} called “${esc(raw)}”.` }[state] || '';
+      return `<section><h3>More ${what} for “${esc(raw)}”, from ${from}</h3>${note ? `<p class="sub">${note}</p>` : ''}<ul class="rows">${rows}</ul></section>`;
+    };
+    box.innerHTML = (RELAY && kind !== 'tv' ? group('films', 'TMDB', films) : '') + (kind !== 'film' || !RELAY ? group('TV shows', 'TVmaze', tv) : '') + `<button class="btn alt" data-act="add-own">Add “${esc(raw.slice(0, 60))}” as a film</button>`;
   };
+  const shorten = text => text.length > 260 ? text.slice(0, 260).replace(/\s+\S*$/, '').replace(/[,;:.–—-]+$/, '') + '…' : text;
   // TVmaze descriptions are HTML and can run long: keep the words, up to about 260 characters.
   const strip = html => {
     const text = new DOMParser().parseFromString((html || '').replace(/<(\/p|br)[^>]*>/gi, ' '), 'text/html').body.textContent.replace(/\s+/g, ' ').trim();
-    return text.length > 260 ? text.slice(0, 260).replace(/\s+\S*$/, '').replace(/[,;:.–—-]+$/, '') + '…' : text;
+    return shorten(text);
   };
-  const searchTv = async q => {
-    request?.abort();
+  const getJson = async (url, signal) => {
+    const res = await fetch(url, { signal, referrerPolicy: 'no-referrer' });
+    if (!res.ok) throw new Error(res.status);
+    return res.json();
+  };
+  const inCollection = (kind, name, year, give) => TITLES.some(t => t.k === kind && plain(t.t) === plain(name) && Math.abs(Number(t.y.slice(0, 4)) - Number(year)) <= give);
+  const findTv = async (q, signal) => (await getJson(`https://api.tvmaze.com/search/shows?q=${encodeURIComponent(q)}`, signal)).map(r => r.show)
+    .filter(s => s && s.name && !inCollection('tv', s.name, (s.premiered || '').slice(0, 4), 0)).slice(0, 8).map(s => {
+      const from = (s.premiered || '').slice(0, 4), to = (s.ended || '').slice(0, 4);
+      return cleanTitle('tv-' + s.id, { t: s.name, y: from ? (to === from ? from : `${from}–${to}`) : '', k: 'tv', m: s.averageRuntime || s.runtime, g: (s.genres || []).map(g => g.toLowerCase().replace('science-fiction', 'sci-fi')), line: strip(s.summary), img: s.image?.medium });
+    });
+  const asFilm = f => cleanTitle('m-' + f.id, { ...f, k: 'film', g: (f.g || []).map(g => g.toLowerCase().replace('science fiction', 'sci-fi')).filter(g => g !== 'tv movie'), line: shorten(f.line || ''), at: Date.now() });
+  // TMDB sometimes goes by another country's release, so its year can be one out from ours.
+  const findFilms = async (q, signal) => (await getJson(`${RELAY}/?q=${encodeURIComponent(q.toLowerCase())}`, signal)).films.filter(f => !inCollection('film', f.t, f.y, 1)).map(asFilm);
+  const search = q => {
     request = new AbortController();
     const { signal } = request;
-    try {
-      const res = await fetch(`https://api.tvmaze.com/search/shows?q=${encodeURIComponent(q)}`, { signal, referrerPolicy: 'no-referrer' });
-      if (!res.ok) throw new Error(res.status);
-      const known = new Set(TITLES.map(t => plain(t.t) + t.y.slice(0, 4)));
-      const shows = (await res.json()).map(r => r.show).filter(s => s && s.name && !known.has(plain(s.name) + (s.premiered || '').slice(0, 4))).slice(0, 8);
-      const ids = shows.map(s => {
-        const from = (s.premiered || '').slice(0, 4), to = (s.ended || '').slice(0, 4);
-        const t = cleanTitle('tv-' + s.id, { t: s.name, y: from ? (to === from ? from : `${from}–${to}`) : '', k: 'tv', m: s.averageRuntime || s.runtime, g: (s.genres || []).map(g => g.toLowerCase().replace('science-fiction', 'sci-fi')), line: strip(s.summary), img: s.image?.medium });
-        if (t) found.set(t.id, t);
-        return t?.id;
-      }).filter(Boolean);
-      tv = { q, state: ids.length ? '' : 'none', ids };
-    } catch (err) {
-      if (err.name === 'AbortError') return;
-      tv = { q, state: 'fail', ids: [] };
-    }
-    drawMore();
+    const run = async (find, put) => {
+      try {
+        const ids = (await find(q, signal)).filter(Boolean).map(t => { found.set(t.id, t); return t.id; });
+        if (!signal.aborted) put({ state: ids.length ? '' : 'none', ids });
+      } catch { if (!signal.aborted) put({ state: 'fail', ids: [] }); }
+      if (!signal.aborted) drawMore();
+    };
+    run(findTv, r => { tv = r; });
+    if (RELAY) run(findFilms, r => { films = r; });
   };
   $('#q').addEventListener('input', () => {
     const q = $('#q').value.trim();
     clearTimeout(timer);
     request?.abort();
-    tv = { q, state: 'wait', ids: [] };
-    if (q.length > 1) timer = setTimeout(searchTv, 400, q);
+    films = tv = { state: 'wait', ids: [] };
+    if (q.length > 1) timer = setTimeout(search, 400, q);
     drawBrowse();
   });
+  if (RELAY) $('#q').placeholder = 'Any film or TV show';
   for (const id of ['#f-kind', '#f-time', '#f-slow']) $(id).addEventListener('change', drawBrowse);
 
   /* ---------- watchlist ---------- */
@@ -340,7 +363,22 @@
   const refocus = sel => { if (!document.activeElement || document.activeElement === document.body) $('#ticket').querySelector(sel)?.focus({ preventScroll: true }); };
   for (const id of ['#p-from', '#p-time']) $(id).addEventListener('change', () => { clearInterval(rolling); rolling = 0; pick = null; vetoed.clear(); drawTicket(); });
 
-  /* ---------- friends: a list travels inside the link itself, after the #, so it never reaches a server ---------- */
+  // Fills in films that arrived in a friend's link, and asks again for details that are getting old.
+  const refreshFilms = async () => {
+    if (!RELAY) return;
+    const homes = () => [state.extra, ...state.friends.map(f => f.extra), ...(incoming ? [incoming.extra] : [])];
+    const old = [...new Set(homes().flatMap(x => Object.values(x)).filter(t => FILM_ID.test(t.id) && age(t) > 150).map(t => t.id.slice(2)))];
+    for (let i = 0; i < old.length; i += 8) {
+      try {
+        for (const t of (await getJson(`${RELAY}/?ids=${old.slice(i, i + 8)}`)).films.map(asFilm)) if (t) for (const x of homes()) if (Object.hasOwn(x, t.id)) x[t.id] = t;
+      } catch { break; }   // it will be asked again next time
+    }
+    if (!old.length) return;
+    save(); render();
+    if (incoming && $('#their-list')) $('#their-list').innerHTML = strips(incoming, 12);
+  };
+
+  /* ---------- friends: a list travels inside the link itself, after the #. Only the TMDB numbers of its films are looked up ---------- */
   const encode = obj => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(obj)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const decode = text => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
   const myLoved = () => Object.keys(state.seen).filter(id => state.seen[id].r === 1);
@@ -376,7 +414,8 @@
     $('#paste').value = '';
     incoming = f;
     const old = state.friends.some(x => x.id === f.id);
-    showSheet(`<div class="sheet wide"><h2 id="sheet-title">${esc(f.name)} sent you their list</h2><p class="facts">${plural(f.want.length, 'title')} they want to watch${f.loved.length ? `, ${f.loved.length} they loved` : ''}.</p>${strips(f, 12)}<div class="acts"><button class="btn" data-act="befriend">${old ? `Update ${esc(f.name)}’s list` : `Save ${esc(f.name)}`}</button><button class="btn alt" data-act="close">Not now</button></div></div>`);
+    showSheet(`<div class="sheet wide"><h2 id="sheet-title">${esc(f.name)} sent you their list</h2><p class="facts">${plural(f.want.length, 'title')} they want to watch${f.loved.length ? `, ${f.loved.length} they loved` : ''}.</p><div id="their-list">${strips(f, 12)}</div><div class="acts"><button class="btn" data-act="befriend">${old ? `Update ${esc(f.name)}’s list` : `Save ${esc(f.name)}`}</button><button class="btn alt" data-act="close">Not now</button></div></div>`);
+    refreshFilms();
     return true;
   };
   const share = async () => {
@@ -479,4 +518,5 @@
   const fromHash = () => { if (!location.hash.startsWith('#list=')) return; const link = location.hash; history.replaceState(null, '', location.pathname + location.search); if (!openLink(link)) toast('That link looks incomplete. Ask your friend to share it again.'); };
   addEventListener('hashchange', fromHash);
   fromHash();
+  if (!incoming) refreshFilms();
 }
