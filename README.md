@@ -8,7 +8,8 @@ To run it locally: `python3 -m http.server`, then open <http://localhost:8000>.
 | File | What's in it |
 | --- | --- |
 | `titles.js` | The catalogue: 40 films and series, with their vibes and pitches |
-| `posters.js` | An SVG poster for each title, drawn for WhatFlix |
+| `tmdb.js` | Where TMDB keeps each title's real poster. Written by `tools/refresh-posters.mjs` |
+| `posters.js` | WhatFlix's own artwork, shown when a real poster can't load |
 | `script.js` | Swiping, recommendations, browse, watchlist, tonight's pick, friends, profile |
 | `fonts/` | Bodoni Moda and Hanken Grotesk, both under the SIL Open Font License 1.1 |
 
@@ -18,4 +19,12 @@ lettered one. Never rename an `id`, because people's saved lists and shared link
 **Where the data lives:** in each person's own browser (`localStorage`). There is no server or account.
 A shared link carries the list inside the link itself, after the `#`, so it is never sent to a server.
 
-**Outside services:** searching in Browse asks [TVmaze](https://www.tvmaze.com/api) for TV shows (no key needed, data CC BY-SA).
+**Refresh the posters at least every 6 months.** TMDB doesn't allow its data to be kept longer, so after 180 days the site
+goes back to its own artwork until someone runs this (needs Node 18 or later and a TMDB API Read Access Token):
+
+    TMDB_TOKEN=... node tools/refresh-posters.mjs
+
+Never commit the token. This repository is public.
+
+**Outside services:** posters load from [TMDB](https://www.themoviedb.org), which must stay credited in the footer. It is free for non-commercial use only.
+Searching in Browse asks [TVmaze](https://www.tvmaze.com/api) for TV shows (no key needed, data CC BY-SA).

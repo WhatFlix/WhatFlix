@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>WhatFlix: what are we watching?</title>
   <meta name="description" content="Swipe through films and series, build a watchlist, swap lists with friends and let WhatFlix pick tonight’s." />
-  <!-- Friends' links are untrusted, so nothing but our own scripts may run. TVmaze is the only outside service. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://static.tvmaze.com; connect-src https://api.tvmaze.com; manifest-src 'self'; base-uri 'none'; form-action 'none'" />
+  <!-- Friends' links are untrusted, so nothing but our own scripts may run. TMDB (posters) and TVmaze (TV search) are the only outside services. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://image.tmdb.org https://static.tvmaze.com; connect-src https://api.tvmaze.com; manifest-src 'self'; base-uri 'none'; form-action 'none'" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="theme-color" content="#100f11" />
   <meta property="og:type" content="website" />
@@ -17,11 +17,12 @@
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://image.tmdb.org" crossorigin />
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="icon-180.png" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="preload" href="fonts/bodoni-moda-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="style.css?v=2" />
+  <link rel="stylesheet" href="style.css?v=3" />
 </head>
 <body>
   <!-- Light and shade shared by every poster in posters.js -->
@@ -136,7 +137,12 @@
     <p class="logo">WhatFlix</p>
     <p>Watch smarter. Share better. Decide faster.</p>
     <p>Built with pizza and conversation by Seb &amp; ChatGPT</p>
-    <p class="small">Posters are WhatFlix’s own artwork. TV search uses data from <a href="https://www.tvmaze.com" rel="noopener">TVmaze</a>, licensed <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noopener">CC BY-SA</a>.</p>
+    <div class="credits small">
+      <h2>Credits</h2>
+      <a href="https://www.themoviedb.org" rel="noopener"><img src="tmdb-logo.svg" alt="TMDB" width="100" height="13" /></a>
+      <p>Film and series posters come from TMDB. This website uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.</p>
+      <p>TV search uses data from <a href="https://www.tvmaze.com" rel="noopener">TVmaze</a>, licensed <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noopener">CC BY-SA</a>.</p>
+    </div>
   </footer>
 
   <dialog id="sheet" aria-labelledby="sheet-title"></dialog>
@@ -144,8 +150,9 @@
   <noscript><p class="toast">WhatFlix needs JavaScript switched on to work.</p></noscript>
 
   <!-- Raise ?v= here and on style.css after a big change, so returning visitors never mix old files with new ones -->
-  <script src="titles.js?v=2"></script>
-  <script src="posters.js?v=2"></script>
-  <script src="script.js?v=2"></script>
+  <script src="titles.js?v=3"></script>
+  <script src="posters.js?v=3"></script>
+  <script src="tmdb.js?v=3"></script>
+  <script src="script.js?v=3"></script>
 </body>
 </html>
