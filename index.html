@@ -21,7 +21,7 @@
   <link rel="apple-touch-icon" href="icon-180.png" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="preload" href="fonts/bodoni-moda-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=2" />
 </head>
 <body>
   <!-- Light and shade shared by every poster in posters.js -->
@@ -143,8 +143,9 @@
   <div id="toast" class="toast" role="status" hidden></div>
   <noscript><p class="toast">WhatFlix needs JavaScript switched on to work.</p></noscript>
 
-  <script src="titles.js"></script>
-  <script src="posters.js"></script>
-  <script src="script.js"></script>
+  <!-- Raise ?v= here and on style.css after a big change, so returning visitors never mix old files with new ones -->
+  <script src="titles.js?v=2"></script>
+  <script src="posters.js?v=2"></script>
+  <script src="script.js?v=2"></script>
 </body>
 </html>
