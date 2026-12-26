@@ -1,0 +1,43 @@
+# Looks after WhatFlix with nobody around. Every day: refresh the posters if they are 28 days old, then check the public sites.
+# The refresh also matters to GitHub, which switches off a schedule after 60 days without a commit.
+name: Keep going
+on:
+  schedule:
+    - cron: '23 5 * * *'
+  workflow_dispatch:
+  push:
+    paths: ['tools/**', '.github/workflows/keep-going.yml']
+permissions:
+  contents: write   # to save the new posters
+  pages: write      # to publish them: GitHub doesn't rebuild the site for a commit made here
+  issues: write     # to say when something is wrong
+concurrency: keep-going
+jobs:
+  daily:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - name: Refresh the posters
+        id: posters
+        continue-on-error: true   # still look at the sites; the check below reports posters that stay old
+        env:
+          TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}   # optional: without it only the films are refreshed, through the relay
+        run: node tools/refresh-posters.mjs --older-than ${{ github.event_name == 'schedule' && 28 || 0 }}
+      - name: Save and publish them
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet; then echo "Nothing new."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qam "Refresh posters"
+          git push
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+      - name: Look at the public sites
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          LOOKOUT_REPORT: ${{ github.ref == 'refs/heads/main' && '1' || '' }}   # only main opens issues
+        run: node tools/lookout.mjs

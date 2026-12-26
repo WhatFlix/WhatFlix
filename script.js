@@ -119,10 +119,11 @@
 
   /* ---------- posters ---------- */
   // Real posters come straight from TMDB. Its terms don't allow data older than 6 months, so past that we use our own artwork.
-  const fresh = typeof TMDB === 'object' && Date.now() - Date.parse(TMDB.fetched) < 180 * 864e5;
+  const fresh = kind => typeof TMDB === 'object' && Date.now() - Date.parse(TMDB[kind]?.fetched) < 180 * 864e5 ? TMDB[kind].posters : {};
+  const real = { film: fresh('film'), tv: fresh('tv') };
   const net = navigator.connection, thrifty = Boolean(net && (net.saveData || /2g|3g/.test(net.effectiveType)));   // go easy on slow or metered connections
   const photo = (t, size) => {
-    const path = t.p || (fresh && Object.hasOwn(TMDB.posters, t.id) && TMDB.posters[t.id]);
+    const path = t.p || (Object.hasOwn(real[t.k] || {}, t.id) && real[t.k][t.id]);
     if (!path) return '';
     const at = w => `https://image.tmdb.org/t/p/w${w}${esc(path)}`, big = size === 'big';
     return `<img src="${at(big ? 342 : 185)}" srcset="${(thrifty ? (big ? [342] : [92, 185]) : big ? [342, 500] : [92, 185, 342]).map(w => `${at(w)} ${w}w`).join(', ')}" sizes="${big ? '(max-width: 700px) 66vw, 400px' : size === 'small' ? '60px' : '(max-width: 700px) 32vw, 190px'}" alt="" crossorigin="anonymous"${big ? '' : ' loading="lazy"'}>`;
