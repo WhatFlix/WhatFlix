@@ -1,7 +1,7 @@
 /* Written by tools/refresh-posters.mjs. Poster addresses from TMDB, fetched on the dates below. */
 const TMDB = {
   "film": {
-    "fetched": "2026-12-26",
+    "fetched": "2026-12-27",
     "posters": {
       "paddington-2": "/1OJ9vkD5xPt3skC6KguyXAgagRZ.jpg",
       "eeaao": "/u68AjlvlutfEIcpmbYpKcdi09ut.jpg",
